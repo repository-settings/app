@@ -6,7 +6,7 @@ import SettingsApp from './lib/settings.js'
  */
 export default (robot, _, Settings = SettingsApp) => {
   async function syncSettings (context, repo = context.repo()) {
-    const config = await context.config('settings.yml', {}, { arrayMerge: mergeArrayByName })
+    const config = await context.config('settings.yml', {}, { mergeArray: () => mergeArrayByName })
     return Settings.sync(context.octokit, repo, config)
   }
 

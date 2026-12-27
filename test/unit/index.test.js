@@ -1,4 +1,4 @@
-import { Probot, ProbotOctokit } from 'probot'
+import { Probot } from 'probot'
 import any from '@travi/any'
 import plugin from '../../index.js'
 import { readFileSync } from 'fs'
@@ -9,17 +9,19 @@ const pushReadme = JSON.parse(readFileSync(new URL('../fixtures/events/push.read
 const repositoryEdited = JSON.parse(readFileSync(new URL('../fixtures/events/repository.edited.json', import.meta.url)))
 
 describe('plugin', () => {
-  let app, event, sync
+  let app, event, sync, getConfig
 
   beforeEach(() => {
+    getConfig = jest.fn().mockReturnValue({})
     class Octokit {
       static defaults () {
-        return ProbotOctokit
+        return Octokit
       }
 
       constructor () {
+        this.hook = { before: jest.fn() }
         this.config = {
-          get: jest.fn().mockReturnValue({})
+          get: getConfig
         }
       }
 
@@ -40,6 +42,21 @@ describe('plugin', () => {
   })
 
   describe('with settings modified on master', () => {
+    it('merges labels with the same name from an extended config', async () => {
+      getConfig.mockImplementation(({ defaults }) => ({
+        config: defaults([
+          { labels: [{ name: 'bug', color: 'ffffff', description: 'Bug report' }] },
+          { labels: [{ name: 'bug', color: 'ff0000' }] }
+        ])
+      }))
+
+      await app.receive(event)
+
+      expect(sync.mock.calls[0][2].labels).toEqual([
+        { name: 'bug', color: 'ff0000', description: 'Bug report' }
+      ])
+    })
+
     it('syncs settings', async () => {
       await app.receive(event)
       expect(sync).toHaveBeenCalled()
