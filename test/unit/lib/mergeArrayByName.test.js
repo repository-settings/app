@@ -41,6 +41,13 @@ describe('mergeArrayByName', () => {
     ])
   })
 
+  it('merges named entries in nested arrays', () => {
+    const target = [{ name: 'main', rules: [{ name: 'review', count: 1 }] }]
+    const source = [{ name: 'main', rules: [{ name: 'review', count: 2 }] }]
+
+    expect(branchArrayMerge(target, source)).toEqual(source)
+  })
+
   it('works in a realistic scenario', () => {
     const target = YAML.load(`
   branches:
